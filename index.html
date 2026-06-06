@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NOVA AI | NEURAL INTERFACE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<!-- Bing Validation -->
+<meta name="msvalidate.01" content="61609FC026D32C52F2F19267A3767D1E" />
+
+<!-- External Libs -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<!-- Google Identity SDK -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+/* --- GLOBAL RESET & PURE WHITE TEXT --- */
+* {
+    margin: 0; padding: 0; box-sizing: border-box;
+    /* Font for text and emojis */
+    font-family: 'Segoe UI Emoji', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: #ffffff !important; /* Forces all text to white */
+}
+
+/* REMOVE PC SCROLLBARS (IDIOT SLIDER) */
+::-webkit-scrollbar { display: none; }
+html, body { 
+    -ms-overflow-style: none; 
+    scrollbar-width: none; 
+    overflow: hidden; 
+    background: #050505; 
+    height: 100vh;
+    width: 100vw;
+}
+
+:root {
+    --primary: #ff003c;
+    --dark: #8b0000;
+    --glass: rgba(12, 12, 12, 0.95);
+    --glass-border: rgba(255, 0, 60, 0.3);
+    --glow: 0 0 20px rgba(255, 0, 60, 0.4);
+}
+
+body.theme-red { --primary: #ff003c; --dark: #8b0000; --glass-border: rgba(255, 0, 60, 0.3); --glow: 0 0 20px rgba(255, 0, 60, 0.4); }
+body.theme-blue { --primary: #00d2ff; --dark: #005f73; --glass-border: rgba(0, 210, 255, 0.3); --glow: 0 0 20px rgba(0, 210, 255, 0.4); }
+body.theme-green { --primary: #00ff88; --dark: #008f4c; --glass-border: rgba(0, 255, 136, 0.3); --glow: 0 0 20px rgba(0, 255, 136, 0.4); }
+body.theme-purple { --primary: #bc13fe; --dark: #6a0dad; --glass-border: rgba(188, 19, 254, 0.3); --glow: 0 0 20px rgba(188, 19, 254, 0.4); }
+
+/* GRID BACKGROUND */
+.bg-grid {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background-image: linear-gradient(var(--glass-border) 1px, transparent 1px), 
+                      linear-gradient(90deg, var(--glass-border) 1px, transparent 1px);
+    background-size: 50px 50px; z-index: -1; opacity: 0.15; animation: gridShift 40s linear infinite;
+}
+@keyframes gridShift { from {background-position: 0 0;} to {background-position: 0 500px;} }
+
+/* --- LOGIN PAGE --- */
+.page { display: none; height: 100vh; justify-content: center; align-items: center; backdrop-filter: blur(25px); z-index: 100; }
+.active-page { display: flex; }
+.box {
+    background: var(--glass); padding: 50px; border-radius: 30px; width: 450px; text-align: center;
+    border: 1px solid var(--glass-border); box-shadow: var(--glow); animation: fadeIn 0.8s ease;
+}
+.box h2 { font-weight: 900; letter-spacing: 8px; color: var(--primary) !important; margin-bottom: 40px; text-transform: uppercase; }
+
+.cyber-btn {
+    width: 100%; padding: 16px; margin: 10px 0; border-radius: 12px; 
+    border: 1px solid var(--glass-border); background: rgba(255,255,255,0.05);
+    font-weight: bold; cursor: pointer; text-transform: uppercase;
+    letter-spacing: 2px; display: flex; align-items: center; justify-content: center; gap: 15px;
+    transition: 0.3s ease;
+}
+.cyber-btn:hover { background: var(--primary); box-shadow: var(--glow); transform: translateY(-2px); }
+
+/* --- SIDEBAR SYSTEM (MOBILE & PC) --- */
+#sidebar-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.8); display: none; z-index: 999;
+}
+.sidebar {
+    position: fixed; left: -320px; top: 0; bottom: 0; width: 300px;
+    background: rgba(0,0,0,0.98); border-right: 1px solid var(--glass-border);
+    padding: 25px; display: flex; flex-direction: column; transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+}
+/* Sidebar Open State */
+.sidebar.open { left: 0; }
+#sidebar-overlay.open { display: block; }
+
+.new-chat {
+    background: linear-gradient(135deg, var(--dark), var(--primary)); 
+    padding: 18px; border-radius: 15px; cursor: pointer; font-weight: bold;
+    text-align: center; margin-bottom: 30px; box-shadow: var(--glow);
+}
+.history-item {
+    padding: 14px; margin: 8px 0; border-radius: 10px; cursor: pointer;
+    background: rgba(255,255,255,0.05); border-left: 3px solid transparent;
+}
+.history-item:hover { border-left-color: var(--primary); background: rgba(255,255,255,0.1); }
+
+/* --- CHAT AREA --- */
+#chatPage { display: none; height: 100vh; grid-template-columns: 1fr; }
+@media (min-width: 1024px) {
+    #chatPage { grid-template-columns: 300px 1fr; }
+    .sidebar { position: relative; left: 0; }
+    #sidebar-overlay { display: none !important; }
+}
+
+.chat-area { display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative; }
+.topbar {
+    height: 80px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 30px; border-bottom: 1px solid var(--glass-border); backdrop-filter: blur(20px);
+}
+.topbar h3 { letter-spacing: 5px; font-weight: 900; color: var(--primary) !important; }
+
+.messages { flex: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 25px; }
+.msg-wrapper { display: flex; gap: 15px; max-width: 85%; animation: fadeIn 0.4s ease; }
+.user-wrapper { align-self: flex-end; flex-direction: row-reverse; }
+
+.avatar {
+    width: 45px; height: 45px; border-radius: 12px; border: 2px solid var(--primary);
+    display: flex; align-items: center; justify-content: center; background: #111;
+}
+.msg { padding: 15px 20px; border-radius: 18px; line-height: 1.5; font-size: 15px; }
+.user-msg { background: linear-gradient(135deg, var(--dark), var(--primary)); border-top-right-radius: 2px; }
+.bot-msg { background: var(--glass); border: 1px solid var(--glass-border); border-top-left-radius: 2px; }
+
+/* INPUT AREA - MOBILE OPTIMIZED */
+.input-container { 
+    padding: 10px 20px 40px 20px; 
+    background: linear-gradient(to top, #000 85%, transparent);
+}
+.input-box {
+    max-width: 900px; margin: 0 auto;
+    display: flex; align-items: center; background: rgba(20,20,20,0.95);
+    border-radius: 30px; border: 1px solid var(--glass-border); padding: 5px 15px; box-shadow: var(--glow);
+}
+.input-box input { flex: 1; background: transparent; border: none; outline: none; padding: 12px; font-size: 16px; }
+input::placeholder { color: rgba(255,255,255,0.4) !important; }
+
+.icon-btn { width: 45px; height: 45px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.send-btn { background: var(--primary); }
+.mic-btn { background: #222; margin-right: 8px; }
+
+/* THEME GEAR */
+.theme-options {
+    position: absolute; right: 30px; top: 85px; background: var(--glass); 
+    border: 1px solid var(--glass-border); border-radius: 15px; display: none; 
+    flex-direction: column; width: 200px; z-index: 1100;
+}
+.theme-options button { background: none; border: none; padding: 15px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+
+/* ANIMATIONS */
+.cursor { display: inline-block; width: 8px; height: 18px; background: var(--primary); margin-left: 5px; animation: blink 0.8s infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes fadeIn { from{opacity:0; transform:translateY(15px)} to{opacity:1; transform:translateY(0)} }
+.mic-active { animation: pulseRed 1s infinite; background: var(--primary) !important; }
+@keyframes pulseRed { 0% {box-shadow: 0 0 0 0px var(--primary);} 100% {box-shadow: 0 0 0 15px rgba(0,0,0,0);} }
+</style>
+</head>
+<body class="theme-red">
+
+<div class="bg-grid"></div>
+<div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<!-- SOUNDS -->
+<audio id="snd-send" src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3"></audio>
+<audio id="snd-receive" src="Bot Output Sound.mp3"></audio>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="page active-page">
+    <div class="box">
+        <h2 style="color: var(--primary) !important;">CYBER NOVAX</h2>
+        
+        <!-- NEW CLIENT ID APPLIED HERE -->
+        <div id="g_id_onload"
+            data-client_id="75d5a6a3e04b4c21817b980582905b68"
+            data-callback="handleCredentialResponse">
+        </div>
+
+        <button class="cyber-btn" onclick="document.querySelector('[role=\'button\']').click()">
+            <i class="fab fa-google"></i> CONTINUE WITH GOOGLE
+            <div style="display:none" class="g_id_signin" data-type="standard"></div>
+        </button>
+
+        <button class="cyber-btn" onclick="alert('Bing Neural Link Initializing with ID: 75d5a6a3...')">
+            <i class="fab fa-microsoft"></i> CONTINUE WITH BING
+        </button>
+
+        <div style="margin-top:25px; opacity:0.4; font-size: 10px; letter-spacing: 3px;">ENCRYPTED NEURAL ACCESS ONLY</div>
+    </div>
+</div>
+
+<!-- CHAT PAGE -->
+<div id="chatPage">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <span style="font-weight: 900; letter-spacing: 2px;">NEURAL LOGS</span>
+            <i class="fa fa-times" onclick="toggleSidebar()" style="cursor:pointer; font-size: 20px; color: var(--primary) !important;"></i>
+        </div>
+        <div class="new-chat" onclick="newChat(); if(window.innerWidth < 1024) toggleSidebar();"><i class="fa fa-plus-circle"></i> NEW SESSION</div>
+        <div id="history" style="flex:1; overflow-y:auto"></div>
+        <div style="margin-top:20px; border-top:1px solid #333; padding-top:20px">
+            <div class="history-item" onclick="logout()" style="color:#ff4444 !important;"><i class="fa fa-power-off"></i> DISCONNECT</div>
+            <div class="history-item" onclick="clearHistory()"><i class="fa fa-trash"></i> WIPE CACHE</div>
+        </div>
+    </div>
+
+    <!-- Area -->
+    <div class="chat-area">
+        <div class="topbar">
+            <div style="display:flex; align-items:center;">
+                <i class="fa fa-bars-staggered" onclick="toggleSidebar()" style="margin-right:20px; cursor:pointer; font-size: 24px; color: var(--primary) !important;"></i>
+                <h3 style="color: var(--primary) !important;">CYBER NOVAX</h3>
+            </div>
+            <div class="theme-menu">
+                <button class="icon-btn" onclick="toggleThemeMenu()" style="background:none; font-size: 22px;"><i class="fa fa-gear"></i></button>
+                <div class="theme-options" id="themeMenu">
+                    <button onclick="setTheme('red')">Crimson Red</button>
+                    <button onclick="setTheme('blue')">Cobalt Blue</button>
+                    <button onclick="setTheme('green')">Cyber Green</button>
+                    <button onclick="setTheme('purple')">Phantom Purple</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+
+        <div class="input-container">
+            <div class="input-box">
+                <input id="input" placeholder="Transmit command..." onfocus="scrollBottom()">
+                <button class="icon-btn mic-btn" onclick="startVoice()"><i class="fa fa-microphone"></i></button>
+                <button class="icon-btn send-btn" onclick="send()"><i class="fa fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const OPENROUTER_KEY = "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";
+const messagesEl = document.getElementById("messages");
+const inputEl = document.getElementById("input");
+const botSound = document.getElementById("snd-receive");
+let memory = [];
+
+function handleCredentialResponse() {
+    localStorage.setItem("nova_session", "active");
+    location.reload();
+}
+
+// TOGGLE SIDEBAR FIX
+function toggleSidebar() {
+    const sb = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebar-overlay");
+    sb.classList.toggle("open");
+    overlay.classList.toggle("open");
+}
+
+function setTheme(color){
+    document.body.className = "theme-" + color;
+    localStorage.setItem("nova_theme", color);
+    document.getElementById("themeMenu").style.display = "none";
+}
+
+window.onload = () => {
+    setTheme(localStorage.getItem("nova_theme") || "red");
+    if (localStorage.getItem("nova_session") === "active") {
+        document.getElementById("loginPage").classList.remove("active-page");
+        document.getElementById("chatPage").style.display = "grid";
+        loadHistory();
+    }
+};
+
+function logout() { localStorage.removeItem("nova_session"); location.reload(); }
+
+async function send(){
+    const text = inputEl.value.trim();
+    if(!text) return;
+    document.getElementById("snd-send").play();
+    addMessage(text, "user");
+    inputEl.value = "";
+    memory.push({role: "user", content: text});
+
+    const botWrapper = addMessage("", "bot");
+    const contentDiv = botWrapper.querySelector(".content");
+    contentDiv.innerHTML = '<span class="cursor"></span>';
+
+    try {
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${OPENROUTER_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "openai/gpt-3.5-turbo", messages: memory.slice(-20) })
+        });
+        const data = await res.json();
+        typeEffect(contentDiv, data.choices[0].message.content);
+        memory.push({role: "assistant", content: data.choices[0].message.content});
+        saveChat();
+    } catch (err) { contentDiv.innerHTML = "OFFLINE."; }
+}
+
+function typeEffect(el, text) {
+    let i = 0;
+    botSound.loop = true; // Loop sound while typing
+    botSound.play().catch(()=>{});
+
+    function step() {
+        if (i < text.length) {
+            el.innerHTML = marked.parse(text.substring(0, i)) + '<span class="cursor"></span>';
+            i++; 
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            setTimeout(step, 20);
+        } else {
+            botSound.pause(); // Stop looping when done
+            botSound.currentTime = 0;
+            el.innerHTML = marked.parse(text);
+            hljs.highlightAll();
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+    }
+    step();
+}
+
+function addMessage(content, role){
+    const div = document.createElement("div");
+    div.className = `msg-wrapper ${role === 'user' ? 'user-wrapper' : 'bot-wrapper'}`;
+    div.innerHTML = `<div class="avatar"><i class="fa ${role==='user'?'fa-user':'fa-robot'}"></i></div>
+                     <div class="msg ${role==='user'?'user-msg' : 'bot-msg'}"><div class="content">${marked.parse(content)}</div></div>`;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return div;
+}
+
+function toggleThemeMenu(){ 
+    const m = document.getElementById("themeMenu");
+    m.style.display = (m.style.display === "flex") ? "none" : "flex";
+}
+
+function saveChat(){
+    let h = JSON.parse(localStorage.getItem("nova_history") || "[]");
+    h.push([...memory]);
+    localStorage.setItem("nova_history", JSON.stringify(h.slice(-10)));
+    loadHistory();
+}
+
+function loadHistory(){
+    const histEl = document.getElementById("history");
+    histEl.innerHTML = "";
+    JSON.parse(localStorage.getItem("nova_history") || "[]").forEach((c, i) => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+        item.innerHTML = `LOG_0${i+1}`;
+        item.onclick = () => { 
+            memory = c; messagesEl.innerHTML = ""; 
+            memory.forEach(m => addMessage(m.content, m.role)); 
+            if(window.innerWidth < 1024) toggleSidebar(); 
+        };
+        histEl.appendChild(item);
+    });
+}
+
+function clearHistory(){ localStorage.removeItem("nova_history"); loadHistory(); }
+function newChat(){ memory = []; messagesEl.innerHTML = ""; addMessage("CORE READY.", "bot"); }
+
+function startVoice(){
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!Rec) return;
+    const r = new Rec();
+    r.onstart = () => document.querySelector(".mic-btn").classList.add("mic-active");
+    r.onresult = (e) => { inputEl.value = e.results[0][0].transcript; send(); };
+    r.onend = () => document.querySelector(".mic-btn").classList.remove("mic-active");
+    r.start();
+}
+
+function scrollBottom() { setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 300); }
+inputEl.addEventListener("keydown", (e) => e.key === "Enter" && send());
+window.visualViewport.addEventListener('resize', () => { messagesEl.scrollTop = messagesEl.scrollHeight; });
+</script>
+</body>
+</html>
